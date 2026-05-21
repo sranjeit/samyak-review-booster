@@ -2,7 +2,7 @@
 const CONFIG = {
     // Google Apps Script Web App URL
     // Replace with your deployed Apps Script URL
-    APPS_SCRIPT_URL: 'AKfycbyzPHbAls5UfqDiLfrrkn8rmfuVJDRa1QGiiUI5xvNEI62ltpJTUs53WR1Yi7wKghSW',
+    APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbyzPHbAls5UfqDiLfrrkn8rmfuVJDRa1QGiiUI5xvNEI62ltpJTUs53WR1Yi7wKghSW/exec',
     
     // Google Gemini API Key (Optional - will fallback to templates if not set)
     // Get free key from: https://makersuite.google.com/app/apikey
