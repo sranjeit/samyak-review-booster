@@ -4,7 +4,7 @@ const CONFIG = {
     // Replace with your deployed Apps Script URL
     APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbyzPHbAls5UfqDiLfrrkn8rmfuVJDRa1QGiiUI5xvNEI62ltpJTUs53WR1Yi7wKghSW/exec',
     
-    // Google Gemini API Key (Optional - will fallback to templates if not set)
+    // Google Gemini API Key (Optional - will fallback to templates if not set).
     // Get free key from: https://makersuite.google.com/app/apikey
     GEMINI_API_KEY: 'AIzaSyAc9wO2Q3uMl95tPFrbOZr6nuQaG9xgWqA', // Leave empty to use template generation only
     
