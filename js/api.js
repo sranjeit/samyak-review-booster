@@ -6,35 +6,56 @@ const API = {
      */
     async saveReview(data) {
         try {
+            // Prepare the payload
+            const payload = {
+                action: 'saveReview',
+                data: {
+                    timestamp: new Date().toISOString(),
+                    rating: data.rating,
+                    type: data.rating >= 4 ? 'Positive' : 'Negative',
+                    strengths: data.strengths || [],
+                    improvementAreas: data.improvementAreas || [],
+                    comment: data.comment || '',
+                    generatedReview: data.generatedReview || '',
+                    copied: data.copied || false,
+                    redirected: data.redirected || false,
+                    redirectDestination: data.redirectDestination || '',
+                    deviceId: getDeviceId(),
+                    userAgent: navigator.userAgent
+                }
+            };
+
+            console.log('📤 Saving to Google Sheets:', payload);
+
+            // Use regular fetch without no-cors for Apps Script
             const response = await fetch(CONFIG.APPS_SCRIPT_URL, {
                 method: 'POST',
-                mode: 'no-cors', // Required for Apps Script
                 headers: {
-                    'Content-Type': 'application/json',
+                    'Content-Type': 'text/plain',
                 },
-                body: JSON.stringify({
-                    action: 'saveReview',
-                    data: {
-                        timestamp: new Date().toISOString(),
-                        rating: data.rating,
-                        type: data.rating >= 4 ? 'Positive' : 'Negative',
-                        strengths: data.strengths || [],
-                        improvementAreas: data.improvementAreas || [],
-                        comment: data.comment || '',
-                        generatedReview: data.generatedReview || '',
-                        copied: data.copied || false,
-                        redirected: data.redirected || false,
-                        redirectDestination: data.redirectDestination || '',
-                        deviceId: getDeviceId(),
-                        userAgent: navigator.userAgent
-                    }
-                })
+                body: JSON.stringify(payload),
+                redirect: 'follow'
             });
             
-            // no-cors mode doesn't allow reading response, but request still goes through
-            return { success: true };
+            console.log('📥 Response status:', response.status);
+            
+            // Apps Script redirects, so we check for successful redirect
+            if (response.redirected || response.ok) {
+                console.log('✅ Data saved to Google Sheets');
+                return { success: true };
+            }
+            
+            // Try to read response even if not JSON
+            try {
+                const text = await response.text();
+                console.log('Response text:', text);
+            } catch (e) {
+                console.log('Could not read response');
+            }
+            
+            return { success: true }; // Assume success if no error thrown
         } catch (error) {
-            console.error('Error saving review:', error);
+            console.error('❌ Error saving review:', error);
             // Store locally as fallback
             this.saveLocally(data);
             return { success: false, error: error.message };

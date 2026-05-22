@@ -28,6 +28,15 @@ class ReviewApp {
             this.updateStarDisplay(this.currentRating);
         });
 
+        // Back buttons
+        document.getElementById('backFromPositive').addEventListener('click', () => {
+            this.goBackToRating();
+        });
+        
+        document.getElementById('backFromNegative').addEventListener('click', () => {
+            this.goBackToRating();
+        });
+
         // Strength chips
         document.querySelectorAll('#strengthChips .chip').forEach(chip => {
             chip.addEventListener('click', (e) => this.toggleChip(e, 'strength'));
@@ -109,6 +118,22 @@ class ReviewApp {
             5: 'Excellent! 🌟'
         };
         document.getElementById('ratingText').textContent = texts[rating] || 'Tap to rate';
+    }
+
+    goBackToRating() {
+        // Hide current sections
+        document.getElementById('positiveSection').classList.remove('active');
+        document.getElementById('negativeSection').classList.remove('active');
+        
+        // Show rating section
+        document.getElementById('ratingSection').classList.add('active');
+        
+        // Update progress
+        this.updateProgress(1);
+        this.currentStep = 1;
+        
+        // Scroll to top
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     progressToStep2() {
@@ -194,9 +219,6 @@ class ReviewApp {
             card.innerHTML = `
                 <p class="review-text">${review}</p>
                 <div class="review-actions">
-                    <button class="review-btn review-btn-copy" data-index="${index}">
-                        📋 Copy
-                    </button>
                     <button class="review-btn review-btn-use" data-index="${index}">
                         ✨ Use This Review
                     </button>
@@ -206,10 +228,6 @@ class ReviewApp {
         });
         
         // Bind events to new buttons
-        container.querySelectorAll('.review-btn-copy').forEach(btn => {
-            btn.addEventListener('click', (e) => this.copyReview(e));
-        });
-        
         container.querySelectorAll('.review-btn-use').forEach(btn => {
             btn.addEventListener('click', (e) => this.useReview(e));
         });
@@ -217,10 +235,11 @@ class ReviewApp {
         suggestionsSection.classList.remove('hidden');
     }
 
-    async copyReview(e) {
+    async useReview(e) {
         const index = parseInt(e.currentTarget.dataset.index);
         const review = this.generatedReviews[index];
         
+        // Copy to clipboard
         try {
             await navigator.clipboard.writeText(review);
             
@@ -228,37 +247,25 @@ class ReviewApp {
             const btn = e.currentTarget;
             const originalText = btn.innerHTML;
             btn.innerHTML = '✅ Copied!';
-            btn.classList.add('copied');
+            btn.disabled = true;
+            
+            // Show instruction toast
+            this.showToast('Review copied! Now paste it on the review page that opens', 5000);
             
             setTimeout(() => {
                 btn.innerHTML = originalText;
-                btn.classList.remove('copied');
-            }, 2000);
-            
-            this.showToast('Review copied! You can now paste it on Google or Justdial.');
-            
-            // Save to analytics
-            await this.saveReviewData(review, true, false);
-            
-            // Redirect after delay
-            setTimeout(() => {
-                this.redirectToReviewPlatform(review);
             }, 2000);
         } catch (error) {
             console.error('Copy failed:', error);
-            this.showToast('Could not copy. Please select and copy manually.');
         }
-    }
-
-    async useReview(e) {
-        const index = parseInt(e.currentTarget.dataset.index);
-        const review = this.generatedReviews[index];
         
         // Save to analytics
-        await this.saveReviewData(review, false, true);
+        await this.saveReviewData(review, true, true);
         
-        // Redirect immediately
-        this.redirectToReviewPlatform(review);
+        // Wait a moment for user to read the instruction
+        setTimeout(() => {
+            this.redirectToReviewPlatform(review);
+        }, 2000);
     }
 
     redirectToReviewPlatform(review) {

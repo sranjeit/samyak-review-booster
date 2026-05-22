@@ -2,15 +2,15 @@
 const CONFIG = {
     // Google Apps Script Web App URL
     // Replace with your deployed Apps Script URL
-    APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbyzPHbAls5UfqDiLfrrkn8rmfuVJDRa1QGiiUI5xvNEI62ltpJTUs53WR1Yi7wKghSW/exec',
+    APPS_SCRIPT_URL: 'REPLACE_WITH_YOUR_APPS_SCRIPT_URL',
     
-    // Google Gemini API Key (Optional - will fallback to templates if not set).
+    // Google Gemini API Key (Optional - will fallback to templates if not set)
     // Get free key from: https://makersuite.google.com/app/apikey
-    GEMINI_API_KEY: 'AIzaSyAc9wO2Q3uMl95tPFrbOZr6nuQaG9xgWqA', // Leave empty to use template generation only
+    GEMINI_API_KEY: '', // Leave empty to use template generation only
     
     // Review Platform URLs
-    GOOGLE_REVIEW_URL: 'https://search.google.com/local/writereview?placeid=ChIJ8X6bKuMXIToRa-G5l9Wy1gg',
-    JUSTDIAL_REVIEW_URL: 'https://jsdl.in/RSL-AEO1779373107',
+    GOOGLE_REVIEW_URL: 'REPLACE_WITH_YOUR_GOOGLE_REVIEW_LINK',
+    JUSTDIAL_REVIEW_URL: 'REPLACE_WITH_YOUR_JUSTDIAL_REVIEW_LINK',
     
     // Redirect probabilities (must sum to 100)
     REDIRECT_PROBABILITIES: {
@@ -32,7 +32,7 @@ const CONFIG = {
     
     // Feature flags
     FEATURES: {
-        useGeminiAI: true, // Set to true to enable Gemini API (requires API key)
+        useGeminiAI: false, // Set to true to enable Gemini API (requires API key)
         enableAnalytics: true,
         enableOfflineMode: true
     },
