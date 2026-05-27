@@ -333,10 +333,9 @@ function getSettings() {
  */
 function saveSettings(settings, passwordHash) {
   try {
-    // Verify password first
-    const isPasswordValid = verifyPassword(passwordHash);
-    const verifyData = JSON.parse(isPasswordValid.getContentText());
-    if (!verifyData.success) {
+    // Verify password directly by comparing hash (avoids getContentText issue)
+    const storedHash = getSetting('adminPasswordHash', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9');
+    if (!passwordHash || passwordHash !== storedHash) {
       return createResponse(false, 'Unauthorized: Invalid admin password');
     }
     
