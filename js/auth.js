@@ -47,9 +47,10 @@ const Auth = {
     /**
      * Log in admin
      */
-    login() {
+    login(hash) {
         sessionStorage.setItem('adminLoggedIn', JSON.stringify({
             loggedIn: true,
+            hash: hash || '',
             timestamp: Date.now()
         }));
     },
@@ -60,6 +61,19 @@ const Auth = {
     logout() {
         sessionStorage.removeItem('adminLoggedIn');
         window.location.href = 'login.html';
+    },
+
+    /**
+     * Get cached password hash
+     */
+    getPasswordHash() {
+        const loginData = sessionStorage.getItem('adminLoggedIn');
+        if (!loginData) return '';
+        try {
+            return JSON.parse(loginData).hash || '';
+        } catch {
+            return '';
+        }
     },
 
     /**
@@ -86,10 +100,21 @@ if (document.getElementById('loginForm')) {
         submitBtn.innerHTML = '<span class="btn-icon">⏳</span> Verifying...';
         
         try {
-            const isValid = await Auth.verifyPassword(password);
+            const hash = await Auth.hashPassword(password);
+            const isValid = hash === CONFIG.ADMIN_PASSWORD_HASH; // client-side fallback
             
-            if (isValid) {
-                Auth.login();
+            // Check server-side password validity
+            let serverValid = false;
+            try {
+                const serverVerify = await API.verifyPassword(hash);
+                serverValid = serverVerify.success;
+            } catch (err) {
+                console.warn('Server password verification failed, falling back to local:', err);
+                serverValid = isValid;
+            }
+            
+            if (serverValid) {
+                Auth.login(hash);
                 
                 // Show success and redirect
                 const toast = document.getElementById('toast');

@@ -1,16 +1,15 @@
 // Configuration for Samyak Review Booster
 const CONFIG = {
     // Google Apps Script Web App URL
-    // Replace with your deployed Apps Script URL
-    APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbyzPHbAls5UfqDiLfrrkn8rmfuVJDRa1QGiiUI5xvNEI62ltpJTUs53WR1Yi7wKghSW/exec',
+    APPS_SCRIPT_URL: localStorage.getItem('appsScriptUrl') || 'https://script.google.com/macros/s/AKfycbyzPHbAls5UfqDiLfrrkn8rmfuVJDRa1QGiiUI5xvNEI62ltpJTUs53WR1Yi7wKghSW/exec',
 
     // Google Gemini API Key (Optional - will fallback to templates if not set)
     // Get free key from: https://makersuite.google.com/app/apikey
-    GEMINI_API_KEY: 'AIzaSyAc9wO2Q3uMl95tPFrbOZr6nuQaG9xgWqA', // Leave empty to use template generation only
+    GEMINI_API_KEY: localStorage.getItem('geminiApiKey') || '', // Safe from leakage, configured in admin settings
 
     // Review Platform URLs
-    GOOGLE_REVIEW_URL: 'https://search.google.com/local/writereview?placeid=ChIJ8X6bKuMXIToRa-G5l9Wy1gg',
-    JUSTDIAL_REVIEW_URL: 'https://www.justdial.com/Sambalpur/Samyak-Computer-Classes-150-Plus-Branches-Worldwide-Church-And-Gm-University-Sakhipada/9999PX663-X663-260420142233-I1I2_BZDET/writereview?city=Sambalpur&area=Sakhipada&fid=1669890170160219&prevRating=5&company_name=Samyak+Computer+Classes+-+150+Plus+Branches+Worldwide&nav=1&tapToRate=1',
+    GOOGLE_REVIEW_URL: localStorage.getItem('googleReviewUrl') || 'https://search.google.com/local/writereview?placeid=ChIJ8X6bKuMXIToRa-G5l9Wy1gg',
+    JUSTDIAL_REVIEW_URL: localStorage.getItem('justdialReviewUrl') || 'https://www.justdial.com/Sambalpur/Samyak-Computer-Classes-150-Plus-Branches-Worldwide-Church-And-Gm-University-Sakhipada/9999PX663-X663-260420142233-I1I2_BZDET/writereview?city=Sambalpur&area=Sakhipada&fid=1669890170160219&prevRating=5&company_name=Samyak+Computer+Classes+-+150+Plus+Branches+Worldwide&nav=1&tapToRate=1',
 
     // Redirect probabilities (must sum to 100)
     REDIRECT_PROBABILITIES: {

@@ -340,17 +340,17 @@
             </div>
             
             <nav class="sidebar-nav">
-                <a href="#overview" class="nav-link active">
+                <a href="#overview" class="nav-link active" id="overviewLink">
                     <span class="nav-icon">📈</span>
                     Overview
                 </a>
-                <a href="#analytics" class="nav-link">
-                    <span class="nav-icon">📊</span>
-                    Analytics
-                </a>
-                <a href="#reviews" class="nav-link">
+                <a href="#reviews" class="nav-link" id="reviewsLink">
                     <span class="nav-icon">💬</span>
                     All Reviews
+                </a>
+                <a href="#settings" class="nav-link" id="settingsLink">
+                    <span class="nav-icon">⚙️</span>
+                    Settings
                 </a>
                 <a href="index.html" class="nav-link">
                     <span class="nav-icon">🏠</span>
@@ -370,97 +370,143 @@
                 <p class="dashboard-subtitle" id="lastUpdated">Loading...</p>
             </div>
             
-            <!-- Stats Cards -->
-            <div class="stats-grid" id="statsGrid">
-                <div class="stat-card">
-                    <div class="stat-header">
-                        <span class="stat-title">Total Submissions</span>
-                        <span class="stat-icon">📝</span>
+            <!-- Overview Section (Stats & Charts) -->
+            <div id="overviewSection">
+                <!-- Stats Cards -->
+                <div class="stats-grid" id="statsGrid">
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-title">Total Submissions</span>
+                            <span class="stat-icon">📝</span>
+                        </div>
+                        <div class="stat-value" id="totalSubmissions">--</div>
+                        <div class="stat-change">All time</div>
                     </div>
-                    <div class="stat-value" id="totalSubmissions">--</div>
-                    <div class="stat-change">All time</div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-title">Average Rating</span>
+                            <span class="stat-icon">⭐</span>
+                        </div>
+                        <div class="stat-value" id="avgRating">--</div>
+                        <div class="stat-change">Out of 5.0</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-title">Positive Reviews</span>
+                            <span class="stat-icon">😊</span>
+                        </div>
+                        <div class="stat-value" id="positiveCount">--</div>
+                        <div class="stat-change" id="positivePercent">--</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-title">Redirected to Platforms</span>
+                            <span class="stat-icon">🔗</span>
+                        </div>
+                        <div class="stat-value" id="redirectedCount">--</div>
+                        <div class="stat-change" id="redirectPercent">--</div>
+                    </div>
                 </div>
                 
-                <div class="stat-card">
-                    <div class="stat-header">
-                        <span class="stat-title">Average Rating</span>
-                        <span class="stat-icon">⭐</span>
+                <!-- Charts -->
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <h3 class="chart-title">Rating Distribution</h3>
+                        <canvas id="ratingChart"></canvas>
                     </div>
-                    <div class="stat-value" id="avgRating">--</div>
-                    <div class="stat-change">Out of 5.0</div>
-                </div>
-                
-                <div class="stat-card">
-                    <div class="stat-header">
-                        <span class="stat-title">Positive Reviews</span>
-                        <span class="stat-icon">😊</span>
+                    
+                    <div class="chart-card">
+                        <h3 class="chart-title">Positive vs Negative</h3>
+                        <canvas id="sentimentChart"></canvas>
                     </div>
-                    <div class="stat-value" id="positiveCount">--</div>
-                    <div class="stat-change" id="positivePercent">--</div>
-                </div>
-                
-                <div class="stat-card">
-                    <div class="stat-header">
-                        <span class="stat-title">Redirected to Platforms</span>
-                        <span class="stat-icon">🔗</span>
+                    
+                    <div class="chart-card">
+                        <h3 class="chart-title">Daily Submissions (Last 7 Days)</h3>
+                        <canvas id="dailyChart"></canvas>
                     </div>
-                    <div class="stat-value" id="redirectedCount">--</div>
-                    <div class="stat-change" id="redirectPercent">--</div>
+                    
+                    <div class="chart-card">
+                        <h3 class="chart-title">Top Strengths Mentioned</h3>
+                        <canvas id="strengthsChart"></canvas>
+                    </div>
                 </div>
             </div>
             
-            <!-- Charts -->
-            <div class="charts-grid">
-                <div class="chart-card">
-                    <h3 class="chart-title">Rating Distribution</h3>
-                    <canvas id="ratingChart"></canvas>
-                </div>
-                
-                <div class="chart-card">
-                    <h3 class="chart-title">Positive vs Negative</h3>
-                    <canvas id="sentimentChart"></canvas>
-                </div>
-                
-                <div class="chart-card">
-                    <h3 class="chart-title">Daily Submissions (Last 7 Days)</h3>
-                    <canvas id="dailyChart"></canvas>
-                </div>
-                
-                <div class="chart-card">
-                    <h3 class="chart-title">Top Strengths Mentioned</h3>
-                    <canvas id="strengthsChart"></canvas>
+            <!-- Reviews Section -->
+            <div id="reviewsSection" style="display: none;">
+                <!-- Reviews Table -->
+                <div class="table-container">
+                    <div class="table-header">
+                        <h3 class="chart-title">Recent Reviews</h3>
+                        <div class="table-filters">
+                            <select class="filter-select" id="typeFilter">
+                                <option value="">All Types</option>
+                                <option value="Positive">Positive</option>
+                                <option value="Negative">Negative</option>
+                            </select>
+                            <select class="filter-select" id="ratingFilter">
+                                <option value="">All Ratings</option>
+                                <option value="5">5 Stars</option>
+                                <option value="4">4 Stars</option>
+                                <option value="3">3 Stars</option>
+                                <option value="2">2 Stars</option>
+                                <option value="1">1 Star</option>
+                            </select>
+                            <button class="export-btn" id="exportBtn">
+                                📥 Export CSV
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="tableContent">
+                        <div class="loading-state">
+                            <div class="empty-icon">⏳</div>
+                            <p>Loading reviews...</p>
+                        </div>
+                    </div>
                 </div>
             </div>
-            
-            <!-- Reviews Table -->
-            <div class="table-container">
-                <div class="table-header">
-                    <h3 class="chart-title">Recent Reviews</h3>
-                    <div class="table-filters">
-                        <select class="filter-select" id="typeFilter">
-                            <option value="">All Types</option>
-                            <option value="Positive">Positive</option>
-                            <option value="Negative">Negative</option>
-                        </select>
-                        <select class="filter-select" id="ratingFilter">
-                            <option value="">All Ratings</option>
-                            <option value="5">5 Stars</option>
-                            <option value="4">4 Stars</option>
-                            <option value="3">3 Stars</option>
-                            <option value="2">2 Stars</option>
-                            <option value="1">1 Star</option>
-                        </select>
-                        <button class="export-btn" id="exportBtn">
-                            📥 Export CSV
+
+            <!-- Settings Section -->
+            <div id="settingsSection" style="display: none;">
+                <div class="table-container">
+                    <h3 class="chart-title" style="margin-bottom: 0.5rem;">⚙️ System Settings</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: 2rem; font-size: 0.875rem;">
+                        Configure API connections and review platforms. Changes are saved securely in your Google Sheets database and cached in your browser.
+                    </p>
+                    
+                    <form id="settingsForm" style="display: flex; flex-direction: column; gap: 1.5rem; max-width: 600px;">
+                        <div class="form-group" style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            <label for="googleReviewUrlInput" style="font-weight: 600; color: var(--text-primary); font-size: 0.875rem;">Google Review URL:</label>
+                            <input type="url" id="googleReviewUrlInput" style="padding: 0.75rem; border: 2px solid var(--border-color); border-radius: var(--radius-md); font-family: inherit; font-size: 0.875rem; width: 100%;" required>
+                            <small style="color: var(--text-tertiary);">Direct URL to write a review for your business on Google Maps.</small>
+                        </div>
+
+                        <div class="form-group" style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            <label for="justdialReviewUrlInput" style="font-weight: 600; color: var(--text-primary); font-size: 0.875rem;">Justdial Review URL:</label>
+                            <input type="url" id="justdialReviewUrlInput" style="padding: 0.75rem; border: 2px solid var(--border-color); border-radius: var(--radius-md); font-family: inherit; font-size: 0.875rem; width: 100%;" required>
+                            <small style="color: var(--text-tertiary);">Direct URL to write a review for your business on Justdial.</small>
+                        </div>
+
+                        <div class="form-group" style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+                            <label for="geminiApiKeyInput" style="font-weight: 600; color: var(--text-primary); font-size: 0.875rem;">Google Gemini API Key:</label>
+                            <div style="position: relative; display: flex; align-items: center;">
+                                <input type="password" id="geminiApiKeyInput" style="padding: 0.75rem 2.5rem 0.75rem 0.75rem; border: 2px solid var(--border-color); border-radius: var(--radius-md); font-family: monospace; font-size: 0.875rem; width: 100%;" placeholder="Enter new API key to update (leave empty to keep current key)">
+                            </div>
+                            <small style="color: var(--text-tertiary);">
+                                Get a free key from <a href="https://aistudio.google.com/" target="_blank" style="color: var(--primary-color); text-decoration: underline; font-weight: 500;">Google AI Studio</a>. 
+                                <strong>Important:</strong> Stored securely in Google Sheets backend, never exposed to visitors or checked into GitHub.
+                            </small>
+                            <span id="apiKeyStatus" style="font-size: 0.75rem; font-weight: 600; margin-top: 0.25rem;">Checking status...</span>
+                        </div>
+
+                        <button type="submit" class="export-btn" id="saveSettingsBtn" style="align-self: flex-start; padding: 0.75rem 1.5rem; font-size: 0.875rem; margin-top: 1rem;">
+                            💾 Save Settings
                         </button>
-                    </div>
-                </div>
-                
-                <div id="tableContent">
-                    <div class="loading-state">
-                        <div class="empty-icon">⏳</div>
-                        <p>Loading reviews...</p>
-                    </div>
+                    </form>
                 </div>
             </div>
         </main>

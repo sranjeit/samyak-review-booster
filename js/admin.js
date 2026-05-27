@@ -35,6 +35,149 @@ class AdminDashboard {
         document.getElementById('exportBtn').addEventListener('click', () => {
             this.exportToCSV();
         });
+
+        // Settings Form Submit
+        document.getElementById('settingsForm').addEventListener('submit', (e) => {
+            this.saveSettings(e);
+        });
+
+        // Tab navigation clicks
+        const links = {
+            'overviewLink': 'overviewSection',
+            'reviewsLink': 'reviewsSection',
+            'settingsLink': 'settingsSection'
+        };
+
+        Object.entries(links).forEach(([linkId, sectionId]) => {
+            const element = document.getElementById(linkId);
+            if (element) {
+                element.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.switchTab(linkId, sectionId);
+                });
+            }
+        });
+        
+        // Handle initial hash if any
+        const hash = window.location.hash;
+        if (hash === '#reviews') {
+            this.switchTab('reviewsLink', 'reviewsSection');
+        } else if (hash === '#settings') {
+            this.switchTab('settingsLink', 'settingsSection');
+        } else {
+            this.switchTab('overviewLink', 'overviewSection');
+        }
+    }
+
+    switchTab(activeLinkId, activeSectionId) {
+        // Toggle active class on sidebar links
+        ['overviewLink', 'reviewsLink', 'settingsLink'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                if (id === activeLinkId) el.classList.add('active');
+                else el.classList.remove('active');
+            }
+        });
+        
+        // Toggle display on content sections
+        ['overviewSection', 'reviewsSection', 'settingsSection'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                if (id === activeSectionId) el.style.display = 'block';
+                else el.style.display = 'none';
+            }
+        });
+        
+        // If settings section is shown, load current settings
+        if (activeSectionId === 'settingsSection') {
+            this.loadSettings();
+        }
+    }
+
+    async loadSettings() {
+        const apiKeyStatus = document.getElementById('apiKeyStatus');
+        const googleInput = document.getElementById('googleReviewUrlInput');
+        const justdialInput = document.getElementById('justdialReviewUrlInput');
+        
+        apiKeyStatus.textContent = 'Checking...';
+        apiKeyStatus.style.color = 'var(--text-secondary)';
+        
+        // Set inputs to local storage or fallback to config
+        googleInput.value = localStorage.getItem('googleReviewUrl') || CONFIG.GOOGLE_REVIEW_URL;
+        justdialInput.value = localStorage.getItem('justdialReviewUrl') || CONFIG.JUSTDIAL_REVIEW_URL;
+        
+        try {
+            const result = await API.getSettings();
+            if (result.success && result.data) {
+                const settings = result.data;
+                if (settings.googleReviewUrl) googleInput.value = settings.googleReviewUrl;
+                if (settings.justdialReviewUrl) justdialInput.value = settings.justdialReviewUrl;
+                
+                if (settings.geminiApiKeySet) {
+                    apiKeyStatus.textContent = '✅ Key Configured (Stored Securely in Google Sheets)';
+                    apiKeyStatus.style.color = '#166534';
+                } else {
+                    apiKeyStatus.textContent = '❌ Key Not Configured (Gemini AI disabled, falling back to templates)';
+                    apiKeyStatus.style.color = '#991b1b';
+                }
+            } else {
+                apiKeyStatus.textContent = '⚠️ Failed to connect to server backend';
+                apiKeyStatus.style.color = '#92400e';
+            }
+        } catch (error) {
+            console.error('Failed to load settings:', error);
+            apiKeyStatus.textContent = '⚠️ Failed to load settings from server';
+            apiKeyStatus.style.color = '#991b1b';
+        }
+    }
+
+    async saveSettings(e) {
+        e.preventDefault();
+        const btn = document.getElementById('saveSettingsBtn');
+        const originalText = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '⏳ Saving...';
+        
+        const googleUrl = document.getElementById('googleReviewUrlInput').value.trim();
+        const justdialUrl = document.getElementById('justdialReviewUrlInput').value.trim();
+        const apiKey = document.getElementById('geminiApiKeyInput').value.trim();
+        
+        const passwordHash = Auth.getPasswordHash();
+        
+        const settings = {
+            googleReviewUrl: googleUrl,
+            justdialReviewUrl: justdialUrl
+        };
+        
+        if (apiKey) {
+            settings.geminiApiKey = apiKey;
+        }
+        
+        try {
+            const result = await API.saveSettings(settings, passwordHash);
+            if (result.success) {
+                this.showToast('✅ Settings saved successfully!');
+                
+                // Update local storage for immediate local effect
+                localStorage.setItem('googleReviewUrl', googleUrl);
+                localStorage.setItem('justdialReviewUrl', justdialUrl);
+                
+                if (apiKey) {
+                    document.getElementById('geminiApiKeyInput').value = '';
+                }
+                
+                // Reload settings to update status
+                await this.loadSettings();
+            } else {
+                this.showToast('❌ Failed to save settings: ' + (result.message || 'Unknown error'));
+            }
+        } catch (error) {
+            console.error('Error saving settings:', error);
+            this.showToast('❌ Error saving settings');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
     }
 
     async loadData() {

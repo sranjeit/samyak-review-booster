@@ -16,6 +16,8 @@ function doGet(e) {
       return getStats();
     } else if (action === 'getReviews') {
       return getReviews(e.parameter);
+    } else if (action === 'getSettings') {
+      return getSettings();
     } else {
       return createResponse(false, 'Invalid action');
     }
@@ -36,6 +38,10 @@ function doPost(e) {
       return saveReview(data.data);
     } else if (action === 'verifyPassword') {
       return verifyPassword(data.passwordHash);
+    } else if (action === 'saveSettings') {
+      return saveSettings(data.settings, data.passwordHash);
+    } else if (action === 'generateReviews') {
+      return generateReviewsProxy(data.rating, data.strengths, data.businessName, data.businessLocation);
     } else {
       return createResponse(false, 'Invalid action');
     }
@@ -264,6 +270,200 @@ function verifyPassword(passwordHash) {
 }
 
 /**
+ * Helper to get a setting value from Settings sheet
+ */
+function getSetting(key, defaultValue) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let settingsSheet = ss.getSheetByName(SETTINGS_SHEET_NAME);
+    if (!settingsSheet) return defaultValue;
+    
+    const data = settingsSheet.getDataRange().getValues();
+    for (let i = 1; i < data.length; i++) {
+      if (data[i][0] === key) {
+        return data[i][1];
+      }
+    }
+  } catch (e) {
+    Logger.log('Error reading setting ' + key + ': ' + e.toString());
+  }
+  return defaultValue;
+}
+
+/**
+ * Get settings (excludes sensitive password hashes, but indicates if API key is set)
+ */
+function getSettings() {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const settingsSheet = ss.getSheetByName(SETTINGS_SHEET_NAME);
+    
+    const settings = {
+      geminiApiKeySet: false,
+      googleReviewUrl: '',
+      justdialReviewUrl: ''
+    };
+    
+    if (!settingsSheet) {
+      return createResponse(true, 'Settings retrieved', settings);
+    }
+    
+    const data = settingsSheet.getDataRange().getValues();
+    for (let i = 1; i < data.length; i++) {
+      const key = data[i][0];
+      const val = data[i][1];
+      
+      if (key === 'geminiApiKey' && val) {
+        settings.geminiApiKeySet = true;
+      } else if (key === 'googleReviewUrl') {
+        settings.googleReviewUrl = val;
+      } else if (key === 'justdialReviewUrl') {
+        settings.justdialReviewUrl = val;
+      }
+    }
+    
+    return createResponse(true, 'Settings retrieved', settings);
+  } catch (error) {
+    return createResponse(false, 'Error reading settings: ' + error.toString());
+  }
+}
+
+/**
+ * Save settings from admin panel
+ */
+function saveSettings(settings, passwordHash) {
+  try {
+    // Verify password first
+    const isPasswordValid = verifyPassword(passwordHash);
+    const verifyData = JSON.parse(isPasswordValid.getContentText());
+    if (!verifyData.success) {
+      return createResponse(false, 'Unauthorized: Invalid admin password');
+    }
+    
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let settingsSheet = ss.getSheetByName(SETTINGS_SHEET_NAME);
+    if (!settingsSheet) {
+      settingsSheet = ss.insertSheet(SETTINGS_SHEET_NAME);
+      settingsSheet.appendRow(['Key', 'Value']);
+    }
+    
+    const data = settingsSheet.getDataRange().getValues();
+    
+    function setOrAppendSetting(key, val) {
+      if (val === undefined || val === null) return;
+      for (let i = 1; i < data.length; i++) {
+        if (data[i][0] === key) {
+          settingsSheet.getRange(i + 1, 2).setValue(val);
+          return;
+        }
+      }
+      settingsSheet.appendRow([key, val]);
+    }
+    
+    if (settings.geminiApiKey !== undefined) {
+      setOrAppendSetting('geminiApiKey', settings.geminiApiKey);
+    }
+    if (settings.googleReviewUrl !== undefined) {
+      setOrAppendSetting('googleReviewUrl', settings.googleReviewUrl);
+    }
+    if (settings.justdialReviewUrl !== undefined) {
+      setOrAppendSetting('justdialReviewUrl', settings.justdialReviewUrl);
+    }
+    
+    return createResponse(true, 'Settings saved successfully');
+  } catch (error) {
+    return createResponse(false, 'Error saving settings: ' + error.toString());
+  }
+}
+
+/**
+ * Generate reviews using Gemini API via Apps Script (Server-side proxy)
+ */
+function generateReviewsProxy(rating, strengths, businessName, businessLocation) {
+  try {
+    const apiKey = getSetting('geminiApiKey', '');
+    if (!apiKey) {
+      return createResponse(false, 'Gemini API key is not configured in settings');
+    }
+
+    const bName = businessName || 'Samyak Computer Classes';
+    const bLoc = businessLocation || 'Sambalpur';
+    
+    const strengthsText = (strengths && strengths.length > 0)
+      ? 'focusing on: ' + strengths.join(', ')
+      : '';
+
+    const prompt = 'Generate exactly 3 short, natural Google review suggestions for ' + bName + ', ' + bLoc + '.\n\n' +
+                   'Rating: ' + rating + '/5 stars\n' +
+                   strengthsText + '\n\n' +
+                   'Requirements:\n' +
+                   '- Each review should be 40-80 words\n' +
+                   '- Write in a natural, conversational tone as a real student\n' +
+                   '- Include specific details about the coaching experience\n' +
+                   '- Vary the writing style for each review\n' +
+                   '- Sound genuine and authentic, not promotional\n' +
+                   '- Include course-related details (computers, programming, practical training)\n' +
+                   '- Mention the location (' + bLoc + ') naturally\n\n' +
+                   'Format your response as exactly 3 reviews separated by "---" (three dashes on a new line).\n\n' +
+                   'Example format:\n' +
+                   'First review text here...\n' +
+                   '---\n' +
+                   'Second review text here...\n' +
+                   '---\n' +
+                   'Third review text here...';
+
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + apiKey;
+    
+    const payload = {
+      contents: [{
+        parts: [{ text: prompt }]
+      }],
+      generationConfig: {
+        temperature: 0.9,
+        maxOutputTokens: 800,
+        topK: 40,
+        topP: 0.95
+      }
+    };
+
+    const options = {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify(payload),
+      muteHttpExceptions: true
+    };
+
+    const response = UrlFetchApp.fetch(url, options);
+    const responseCode = response.getResponseCode();
+    const responseText = response.getContentText();
+
+    if (responseCode !== 200) {
+      Logger.log('Gemini API Error: ' + responseText);
+      return createResponse(false, 'Gemini API returned error code ' + responseCode, { response: responseText });
+    }
+
+    const data = JSON.parse(responseText);
+    if (!data.candidates || !data.candidates[0] || !data.candidates[0].content) {
+      return createResponse(false, 'Invalid Gemini API response structure');
+    }
+
+    const text = data.candidates[0].content.parts[0].text;
+    
+    // Parse the reviews
+    let reviews = text.split('---')
+      .map(function(r) { return r.trim(); })
+      .filter(function(r) { return r.length > 20 && r.length < 500; });
+
+    // Limit to exactly 3
+    reviews = reviews.slice(0, 3);
+
+    return createResponse(true, 'Reviews generated successfully', reviews);
+  } catch (error) {
+    return createResponse(false, 'Error generating reviews: ' + error.toString());
+  }
+}
+
+/**
  * Create JSON response
  */
 function createResponse(success, message, data) {
@@ -283,7 +483,6 @@ function createResponse(success, message, data) {
 
 /**
  * Initialize spreadsheet with proper structure
- * Run this function once manually after creating the spreadsheet
  */
 function initializeSpreadsheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();

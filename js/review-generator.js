@@ -5,12 +5,25 @@ const ReviewGenerator = {
      * Generate review suggestions based on rating and selected strengths
      */
     async generateReviews(rating, selectedStrengths = []) {
-        // Try Gemini API first if enabled and configured
-        if (CONFIG.FEATURES.useGeminiAI && CONFIG.GEMINI_API_KEY) {
+        // Try Apps Script proxy first (highly secure, prevents API key leakage)
+        if (CONFIG.FEATURES.useGeminiAI && CONFIG.APPS_SCRIPT_URL && !CONFIG.APPS_SCRIPT_URL.includes('REPLACE_WITH')) {
+            try {
+                const result = await API.generateReviews(rating, selectedStrengths);
+                if (result.success && result.data && Array.isArray(result.data) && result.data.length > 0) {
+                    console.log('✅ Generated reviews via secure Apps Script proxy:', result.data);
+                    return result.data;
+                }
+            } catch (error) {
+                console.warn('Apps Script Gemini proxy failed, attempting client-side fallback:', error);
+            }
+        }
+
+        // Try direct client-side Gemini API (if key is configured locally)
+        if (CONFIG.FEATURES.useGeminiAI && CONFIG.GEMINI_API_KEY && !CONFIG.GEMINI_API_KEY.includes('REPLACE_WITH')) {
             try {
                 return await this.generateWithGemini(rating, selectedStrengths);
             } catch (error) {
-                console.warn('Gemini API failed, falling back to templates:', error);
+                console.warn('Client-side Gemini API failed, falling back to templates:', error);
             }
         }
         
@@ -26,7 +39,7 @@ const ReviewGenerator = {
         
         try {
             const response = await fetch(
-                `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${CONFIG.GEMINI_API_KEY}`,
+                `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${CONFIG.GEMINI_API_KEY}`,
                 {
                     method: 'POST',
                     headers: { 

@@ -119,6 +119,81 @@ const API = {
     },
 
     /**
+     * Generate reviews using Gemini API via Google Apps Script proxy
+     */
+    async generateReviews(rating, strengths) {
+        try {
+            const payload = {
+                action: 'generateReviews',
+                rating: rating,
+                strengths: strengths,
+                businessName: CONFIG.BUSINESS.name,
+                businessLocation: CONFIG.BUSINESS.location
+            };
+            
+            console.log('🤖 Sending reviews generation request to Apps Script proxy...', payload);
+            
+            const response = await fetch(CONFIG.APPS_SCRIPT_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'text/plain',
+                },
+                body: JSON.stringify(payload),
+                redirect: 'follow'
+            });
+            
+            const result = await response.json();
+            console.log('🤖 Apps Script proxy response:', result);
+            return result;
+        } catch (error) {
+            console.error('❌ Error generating reviews via proxy:', error);
+            return { success: false, error: error.message };
+        }
+    },
+
+    /**
+     * Get settings from Google Sheets
+     */
+    async getSettings() {
+        try {
+            const response = await fetch(`${CONFIG.APPS_SCRIPT_URL}?action=getSettings`);
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Error fetching settings:', error);
+            return { success: false, error: error.message };
+        }
+    },
+
+    /**
+     * Save settings to Google Sheets
+     */
+    async saveSettings(settings, passwordHash) {
+        try {
+            const payload = {
+                action: 'saveSettings',
+                settings: settings,
+                passwordHash: passwordHash
+            };
+            
+            const response = await fetch(CONFIG.APPS_SCRIPT_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'text/plain',
+                },
+                body: JSON.stringify(payload),
+                redirect: 'follow'
+            });
+            
+            const data = await response.json();
+            return data;
+        } catch (error) {
+            console.error('Error saving settings:', error);
+            return { success: false, error: error.message };
+        }
+    },
+
+    /**
      * Save data locally as fallback when offline or API fails
      */
     saveLocally(data) {
@@ -160,11 +235,26 @@ const API = {
 };
 
 // Auto-sync on page load if online
-if (navigator.onLine && CONFIG.APPS_SCRIPT_URL !== 'REPLACE_WITH_YOUR_APPS_SCRIPT_URL') {
+if (navigator.onLine && CONFIG.APPS_SCRIPT_URL && !CONFIG.APPS_SCRIPT_URL.includes('REPLACE_WITH')) {
     API.syncPendingReviews();
+    
+    // Sync settings from spreadsheet to localStorage
+    API.getSettings().then(result => {
+        if (result && result.success && result.data) {
+            const settings = result.data;
+            if (settings.googleReviewUrl) {
+                localStorage.setItem('googleReviewUrl', settings.googleReviewUrl);
+            }
+            if (settings.justdialReviewUrl) {
+                localStorage.setItem('justdialReviewUrl', settings.justdialReviewUrl);
+            }
+        }
+    }).catch(err => console.error('Failed to sync settings from Sheets:', err));
 }
 
 // Sync when coming back online
 window.addEventListener('online', () => {
-    API.syncPendingReviews();
+    if (CONFIG.APPS_SCRIPT_URL && !CONFIG.APPS_SCRIPT_URL.includes('REPLACE_WITH')) {
+        API.syncPendingReviews();
+    }
 });
