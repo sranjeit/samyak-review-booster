@@ -238,29 +238,37 @@ class ReviewApp {
     async useReview(e) {
         const index = parseInt(e.currentTarget.dataset.index);
         const review = this.generatedReviews[index];
+        const btn = e.currentTarget;
         
         // Copy to clipboard
         try {
             await navigator.clipboard.writeText(review);
             
             // Visual feedback
-            const btn = e.currentTarget;
-            const originalText = btn.innerHTML;
-            btn.innerHTML = '✅ Copied!';
-            btn.disabled = true;
+            if (btn) {
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '✅ Copied!';
+                btn.disabled = true;
+                
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                }, 2000);
+            }
             
             // Show instruction toast
             this.showToast('Review copied! Now paste it on the review page that opens', 5000);
             
-            setTimeout(() => {
-                btn.innerHTML = originalText;
-            }, 2000);
         } catch (error) {
             console.error('Copy failed:', error);
+            // Continue anyway - some browsers may block clipboard
+            this.showToast('Opening review page. Please copy your review manually.', 4000);
         }
         
-        // Save to analytics
-        await this.saveReviewData(review, true, true);
+        // Save to analytics (don't wait for it)
+        this.saveReviewData(review, true, true).catch(err => {
+            console.error('Failed to save analytics:', err);
+        });
         
         // Wait a moment for user to read the instruction
         setTimeout(() => {
